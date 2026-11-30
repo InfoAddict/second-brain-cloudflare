@@ -115,6 +115,38 @@ describe("Release notification", () => {
       text: expect.stringContaining(actionUrl),
       html: expect.stringContaining("public/index.html"),
     }));
+    expect(send.mock.calls[0][0].html).toContain("Open the draft update PR");
+  });
+
+  it("emails the workflow run when an upstream workflow requires maintainer review", async () => {
+    const actionUrl = "https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46251575447";
+    const response = await worker.fetch(
+      req("POST", "/internal/release-notification", {
+        body: {
+          releaseTag: "v4.0.4",
+          releaseName: "Second Brain Worker v4.0.4 (bundled with Desktop 4.0.4)",
+          releaseUrl: "https://github.com/rahilp/second-brain-cloudflare/releases/tag/installer-v4.0.4",
+          status: "blocked",
+          details: "Upstream workflow files require maintainer credentials and review:\n.github/workflows/release-tag.yml",
+          actionUrl,
+        },
+        token: "release-test-token",
+      }),
+      env,
+      ctx,
+    );
+
+    expect(response.status).toBe(200);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      subject: "Second Brain update needs attention: v4.0.4",
+      text: expect.stringContaining("needs maintainer review"),
+    }));
+
+    const sent = send.mock.calls[0][0];
+    expect(sent.html).toContain("Open the workflow run");
+    expect(sent.html).not.toContain("Open the draft update PR");
+    expect(sent.text).toContain("Second Brain Worker v4.0.4 (bundled with Desktop 4.0.4)");
+    expect(sent.text).not.toContain("(v4.0.4)");
   });
 
   it("rejects non-GitHub action links", async () => {

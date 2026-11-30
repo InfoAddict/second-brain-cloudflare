@@ -1,17 +1,14 @@
 # Second Brain Cloudflare personal fork handover
 
-Last updated: **15 November 2026, Australia/Brisbane**.
+Last updated 30 November 2026, Australia/Sydney.
 
 ## Current work and immediate next action
 
-The current task is to establish portable project context and a required session read/update workflow.
-This is a documentation checkpoint prepared from the default-branch source, preserving existing project rules.
-No application source, dependency, provider setting or production data was changed by this inventory.
+The fork release record now points to Worker v4.0.4, bundled with Desktop v4.0.4. The scheduled updater stopped before it created a branch because upstream added a workflow. The reviewed workflow lets a maintainer manually tag a desktop release and start its installer build. Future upstream workflow changes still require review. [Original update run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46251575447) · [Tagged changelog](https://github.com/rahilp/second-brain-cloudflare/blob/installer-v4.0.4/CHANGELOG.md)
 
-**Next concrete action:** Read README and CHANGELOG, compare this fork with its upstream, then confirm the intended fork-maintenance task without touching a live private memory service.
+The merge adopts upstream's OAuth expiry fix in place of the fork's one-year limit and keeps the dashboard memory deep link alongside the new update banner. Blocked-update emails now identify the Actions run when workflow review is required and link to the draft PR when a merge needs resolving.
 
-**Repository state:** [InfoAddict/second-brain-cloudflare](https://github.com/InfoAddict/second-brain-cloudflare), default branch `main`.
-The source SHA below predates this documentation change. The commit containing this file identifies its documentation revision; verify the current remote before assuming a local checkout is synced. No deployment result is claimed.
+For the release outcome, open the deploy run for the release commit and inspect its live version and authenticated list checks. For the next release, start with the scheduled updater's job summary. [Deployment runs](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/deploy-cloudflare.yml) · [Updater runs](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/upstream-release-update.yml)
 
 ## Purpose and source map
 
@@ -23,7 +20,7 @@ Fork of a self-hosted Cloudflare memory service for MCP-compatible AI tools.
 - db/: schema/database assets.
 - installer/, integrations/ and AI_Instructions/: distribution and client guidance.
 
-## Source checkpoint and milestones
+## Source checkpoint and milestones at 15 November
 
 - Source repository: [InfoAddict/second-brain-cloudflare](https://github.com/InfoAddict/second-brain-cloudflare).
 - Visibility at inventory: public.
@@ -48,7 +45,7 @@ Commit titles report recorded changes. They are not fresh test, CI, browser or p
 
 Preserve the relevant existing instructions and release route. This checkpoint does not create a portfolio-wide publishing policy.
 
-## Outstanding work and uncertainty
+## Inventory limits at 15 November
 
 - Latest source history follows upstream Worker/installer 4.0.3.
 - No fork-specific active implementation task was identified in reviewed history.
@@ -69,7 +66,7 @@ No matching owned-fork checkout was inspected. A same-named local checkout point
 Existing specialised status/design/operating documents remain supporting records; they were not replaced.
 Read linked documents for the selected task and reconcile their dates against current source.
 
-## Evidence and validation limits
+## Inventory evidence at 15 November
 
 - Fresh authenticated GitHub reads established metadata, branch source, root paths and the commit history above.
 - Selected source documentation and declared manifests informed this record.
@@ -82,11 +79,17 @@ Read linked documents for the selected task and reconcile their dates against cu
 
 1. Read [AGENTS.md](AGENTS.md) and this handover, then the linked project contracts relevant to the request.
 2. Inspect the actual branch/worktree and current remote source. Preserve unrelated and untracked work.
-3. Read README and CHANGELOG, compare this fork with its upstream, then confirm the intended fork-maintenance task without touching a live private memory service.
+3. Read the tagged changelog and compare the fork with the release under review.
 4. Verify only the selected task with appropriate checks; obtain any release authority required by the current request.
 5. Update this handover before finishing, distinguishing local, committed, pushed, deployed and observed results.
 
 ## Session log
+
+### 30 November 2026
+
+- Reviewed the manual desktop-tagging workflow and integrated upstream `installer-v4.0.4` into fork v4.0.3. The automatic updater will recognise the integrated tag from its Git ancestry and release record.
+- Resolved the dashboard architecture conflict using the fork overlay, removed the superseded one-year OAuth settings, and covered the workflow-review email with a regression test.
+- Local typecheck, scope check, predeploy guard, Wrangler dry-run and release suite passed. The suite recorded 9,147 passing tests across its two phases, 94 skipped and one todo.
 
 ### 15 November 2026
 

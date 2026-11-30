@@ -44,30 +44,35 @@ function isGitHubUrl(value: string, releaseOnly = false): boolean {
   }
 }
 
-function notificationCopy(status: NotificationStatus, releaseLabel: string, releaseTag: string) {
+function notificationCopy(status: NotificationStatus, label: string, releaseTag: string, actionUrl: string) {
   switch (status) {
-    case "blocked":
+    case "blocked": {
+      // The updater links to a draft PR for merge conflicts and to the run for workflow review.
+      const hasPullRequest = actionUrl && /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/.test(new URL(actionUrl).pathname);
       return {
         subject: `Second Brain update needs attention: ${releaseTag}`,
-        intro: `Second Brain detected ${releaseLabel}, but merge conflicts prevented an automatic update. Main and the live Worker were not changed.`,
-        actionLabel: "Open the draft update PR",
+        intro: hasPullRequest
+          ? `Merge conflicts need to be resolved before ${label} can be applied. Main and the live Worker are still on the previous version.`
+          : `The automatic update to ${label} needs maintainer review. Main and the live Worker are still on the previous version.`,
+        actionLabel: hasPullRequest ? "Open the draft update PR" : "Open the workflow run",
       };
+    }
     case "failed":
       return {
         subject: `Second Brain update failed: ${releaseTag}`,
-        intro: `Second Brain detected ${releaseLabel}, but its checks or deployment did not complete successfully. The live Worker was not reported as updated.`,
+        intro: `Second Brain detected ${label}, but its checks or deployment did not complete successfully. The live Worker was not reported as updated.`,
         actionLabel: "Open the failed workflow run",
       };
     case "test":
       return {
         subject: "Second Brain release email test",
-        intro: `This is a setup test for automatic release notifications using ${releaseLabel}.`,
+        intro: `This is a setup test for automatic release notifications using ${label}.`,
         actionLabel: "Open the workflow run",
       };
     default:
       return {
         subject: `Second Brain updated: ${releaseTag}`,
-        intro: `Second Brain was updated to ${releaseLabel} after its checks passed and the Worker deployed successfully.`,
+        intro: `Second Brain was updated to ${label} after its checks passed and the Worker deployed successfully.`,
         actionLabel: "Open the workflow run",
       };
   }
@@ -112,8 +117,8 @@ export async function handleReleaseNotificationRoutes(
     return json({ ok: false, error: "actionUrl must be a GitHub URL" }, 400);
   }
 
-  const releaseLabel = releaseName === releaseTag ? releaseTag : `${releaseName} (${releaseTag})`;
-  const copy = notificationCopy(status, releaseLabel, releaseTag);
+  const label = releaseName.split(/[\s()]+/).includes(releaseTag) ? releaseName : `${releaseName} (${releaseTag})`;
+  const copy = notificationCopy(status, label, releaseTag, actionUrl);
   const textSections = [copy.intro];
   if (details) textSections.push(`Details: ${details}`);
   if (actionUrl) textSections.push(`${copy.actionLabel}: ${actionUrl}`);
