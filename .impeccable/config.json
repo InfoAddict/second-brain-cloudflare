@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "public/index.html"
+        ],
+        "createdAt": "2026-11-30T03:27:27.516Z",
+        "reason": "Codex source review: the home-mode-dot has no animation. Its colour follows the labelled search or remember mode in home.js."
+      }
+    ]
+  }
+}

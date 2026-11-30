@@ -93,6 +93,7 @@ Read linked documents for the selected task and reconcile their dates against cu
 - Resolved the dashboard architecture conflict using the fork overlay, removed the superseded one-year OAuth settings, and covered the workflow-review email with a regression test.
 - Local typecheck, scope check, predeploy guard, Wrangler dry-run and release suite passed. The suite recorded 9,147 passing tests across its two phases, 94 skipped and one todo.
 - Ran the updater through v4.0.6 at the owner's request. Its merge contains the v4.0.5 overnight summary fix and the v4.0.6 MCP performance change. Verified the exact upstream tag as the second parent and the fork's notification and deployment code against the reviewed merge. The updater's test, deployment and notification jobs passed. Its authenticated version and empty-list checks passed, as did the desktop and mobile sign-in page smoke checks.
+- Triaged Impeccable's pulsing-dot finding on the labelled search/remember control. Its dot uses static colours. The detector exception covers this rule only in `public/index.html`.
 
 ### 15 November 2026
 
