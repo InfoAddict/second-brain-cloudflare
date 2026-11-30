@@ -4,11 +4,13 @@ Last updated 30 November 2026, Australia/Sydney.
 
 ## Current work and immediate next action
 
-The fork release record now points to Worker v4.0.4, bundled with Desktop v4.0.4. The scheduled updater stopped before it created a branch because upstream added a workflow. The reviewed workflow lets a maintainer manually tag a desktop release and start its installer build. Future upstream workflow changes still require review. [Original update run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46251575447) · [Tagged changelog](https://github.com/rahilp/second-brain-cloudflare/blob/installer-v4.0.4/CHANGELOG.md)
+The fork release record now points to Worker v4.0.6, bundled with Desktop v4.0.6. The updater published this release automatically after the manual v4.0.4 integration. [v4.0.6 merge](https://github.com/InfoAddict/second-brain-cloudflare/commit/e50f78edd4047d6f2cfb8948a4c2cf71b4abbcc5)
+
+During the v4.0.4 update, the scheduled updater stopped before it created a branch because upstream added a workflow. The reviewed workflow lets a maintainer manually tag a desktop release and start its installer build. Future upstream workflow changes still require review. [Original update run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46251575447) · [Tagged changelog](https://github.com/rahilp/second-brain-cloudflare/blob/installer-v4.0.4/CHANGELOG.md)
 
 The merge adopts upstream's OAuth expiry fix in place of the fork's one-year limit and keeps the dashboard memory deep link alongside the new update banner. Blocked-update emails now identify the Actions run when workflow review is required and link to the draft PR when a merge needs resolving.
 
-For the release outcome, open the deploy run for the release commit and inspect its live version and authenticated list checks. For the next release, start with the scheduled updater's job summary. [Deployment runs](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/deploy-cloudflare.yml) · [Updater runs](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/upstream-release-update.yml)
+For the next update alert, open the scheduled updater's job summary and check the release tag against the fork record. The two release runs contain their test and live verification steps. [v4.0.4 deployment](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46345972053) · [v4.0.6 updater and deployment](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46346183770)
 
 ## Purpose and source map
 
@@ -90,6 +92,7 @@ Read linked documents for the selected task and reconcile their dates against cu
 - Reviewed the manual desktop-tagging workflow and integrated upstream `installer-v4.0.4` into fork v4.0.3. The automatic updater will recognise the integrated tag from its Git ancestry and release record.
 - Resolved the dashboard architecture conflict using the fork overlay, removed the superseded one-year OAuth settings, and covered the workflow-review email with a regression test.
 - Local typecheck, scope check, predeploy guard, Wrangler dry-run and release suite passed. The suite recorded 9,147 passing tests across its two phases, 94 skipped and one todo.
+- Ran the updater through v4.0.6 at the owner's request. Its merge contains the v4.0.5 overnight summary fix and the v4.0.6 MCP performance change. Verified the exact upstream tag as the second parent and the fork's notification and deployment code against the reviewed merge. The updater's test, deployment and notification jobs passed. Its authenticated version and empty-list checks passed, as did the desktop and mobile sign-in page smoke checks.
 
 ### 15 November 2026
 
