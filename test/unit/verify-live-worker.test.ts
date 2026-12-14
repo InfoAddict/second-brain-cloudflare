@@ -10,7 +10,7 @@ import {
   verifyLiveWorker,
   verifyLiveEmptyList,
   warmLiveWorkerConfig,
-} from "../../scripts/verify-live-worker.mjs";
+} from "../../.github/release/verify-live-worker.mjs";
 
 const options = {
   baseUrl: "https://brain.example.test/",

@@ -15,7 +15,6 @@ import { handleBriefRoutes } from "./brief";
 import { handleConfigRoutes } from "./config";
 import { handleMigrationRoutes } from "./migration";
 import { handleOAuthRevokeRoutes } from "./oauth-revoke";
-import { handleReleaseNotificationRoutes } from "./release-notification";
 import { handleStandingRoutes } from "./standing";
 import { handleLedgerRoutes } from "./ledger";
 
@@ -27,7 +26,6 @@ type RouteHandler = (
 ) => Promise<Response | null>;
 
 const routeHandlers: RouteHandler[] = [
-  handleReleaseNotificationRoutes,
   handleCaptureRoutes,
   handlePromptCapsuleRoutes,
   handleProjectsRoutes,

@@ -1,16 +1,18 @@
 # Second Brain Cloudflare personal fork handover
 
-Last updated 30 November 2026, Australia/Sydney.
+Last updated 14 December 2026, Australia/Brisbane.
 
 ## Current work and immediate next action
 
-The fork release record now points to Worker v4.0.6, bundled with Desktop v4.0.6. The updater published this release automatically after the manual v4.0.4 integration. [v4.0.6 merge](https://github.com/InfoAddict/second-brain-cloudflare/commit/e50f78edd4047d6f2cfb8948a4c2cf71b4abbcc5)
+Worker 4.2.1 is prepared for release from [upstream 4c8c3bc4](https://github.com/rahilp/second-brain-cloudflare/releases/tag/installer-v4.2.1). The [release record](.github/upstream-release.json) pins the original tag and commit. It identifies source only. Check the [deployment run](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/deploy-cloudflare.yml) for publication, verification and notification outcomes.
 
-During the v4.0.4 update, the scheduled updater stopped before it created a branch because upstream added a workflow. The reviewed workflow lets a maintainer manually tag a desktop release and start its installer build. Future upstream workflow changes still require review. [Original update run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46251575447) · [Tagged changelog](https://github.com/rahilp/second-brain-cloudflare/blob/installer-v4.0.4/CHANGELOG.md)
+**Next action.** Check the release run for a successful version and empty-list check, confirm the dashboard on desktop and mobile, then run [Upstream Release Update](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/upstream-release-update.yml) once to verify the current tag skips publication and deployment. If deployment fails after publication, resolve the failure and rerun the failed jobs. The daily check will not redeploy a tag already recorded on main.
 
-The merge adopts upstream's OAuth expiry fix in place of the fork's one-year limit and keeps the dashboard memory deep link alongside the new update banner. Blocked-update emails now identify the Actions run when workflow review is required and link to the draft PR when a merge needs resolving.
+## Maintaining the fork
 
-For the next update alert, open the scheduled updater's job summary and check the release tag against the fork record. The two release runs contain their test and live verification steps. [v4.0.4 deployment](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46345972053) · [v4.0.6 updater and deployment](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46346183770)
+- The daily check selects stable upstream installer releases. The [importer](.github/release/import-upstream-release.mjs) checks the pinned base, ancestry and matching Worker version, imports upstream changes outside `.github/`, then reapplies the [four file edits](.github/release/apply-fork-release-overlays.mjs). Keep other upstream files unchanged. A new major version, changed assumptions or a collision requires review.
+- Fork operations live in [.github/release/](.github/release/). The [deployment workflow](.github/workflows/deploy-cloudflare.yml) runs the same [checks](.github/release/check-fork-release.sh) for manual integrations and automatic releases. The publisher recreates the tested Git tree in a fresh checkout and pushes only a fast-forward. Deployment checks the current main commit, binds existing resources and verifies the Worker. A failed notification alone does not require another deployment.
+- For local validation use Node 22, `npm ci --legacy-peer-deps` and `bash .github/release/check-fork-release.sh`. Never deploy the stock configuration directly to an existing instance. Preserve the previous Worker version for rollback and check database compatibility before reverting an upgrade.
 
 ## Purpose and source map
 
@@ -87,8 +89,22 @@ Read linked documents for the selected task and reconcile their dates against cu
 
 ## Session log
 
+### 14 December 2026 · approved implementation
+
+- Upgraded the fork source from 4.0.7 to 4.2.1. Adopted upstream hashtag handling, sign-in behaviour, tests, package manifests and Worker configuration. Retained dashboard entry links and ChatGPT tag handling. Dropped the custom 30-second sign-in timeout. No database files changed.
+- Replaced the upstream merge and workflow conflict process with a tagged source import. Kept the fork workflows independent, adopted sequential CPU tests, and moved release notification out of the app to a separate Actions job using Cloudflare Email Service.
+- Local typecheck, scope, predeploy and Worker dry-run passed. The complete release run passed 9,603 tests across two phases with 99 skipped and one todo. All 50 smoke checks passed on the final run. An earlier run had one local MCP connection failure. Restored upstream's evaluation isolation test unchanged and moved the deployment helpers out of its script tree.
+- Rehearsed a 4.0.7 to 4.2.1 import in an isolated repository. The resulting application and release record matched this candidate, excluding upstream GitHub configuration. Release detection recognised the pinned upstream tag without preparing an update.
+
+### 14 December 2026 · initial assessment
+
+- Compared the fork with its exact upstream base, `installer-v4.0.7`, then reviewed `installer-v4.2.1` at `4c8c3bc4`. Eight files differ in `src/` and `public/` at the base. No database directory changes were found through 4.2.1. The stock dashboard lacks `?entry=` and the 30-second sign-in timeout. The release email route is specific to this fork. The [desktop updater](https://github.com/rahilp/second-brain-cloudflare/blob/installer-v4.2.1/installer/src-tauri/src/worker_url.rs) needs a workers.dev address to identify a Worker.
+- Checked the [4.0.7 release run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46723058132) and the [latest blocked run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49130683141). Three runs targeting 4.1.0 or 4.1.1 stopped for review of upstream CI changes. None attempted 4.2.1. A separate Git merge simulation against 4.2.1 found conflicts in insight eligibility, hashtag parsing and three test files.
+- The unmodified 4.2.1 parser passed all 11 fork extraction tests. In a temporary source copy, the [existing overlay script](.github/release/apply-fork-release-overlays.mjs) and [dashboard module](public/js/dashboard-entry-deep-link.js) passed the 18 focused checks covering those same 11 cases, link parsing and wiring, and AI instructions and tag classification. These were isolated tests using locally installed Vitest. No full release suite, browser check, live probe, application edit, merge, push or deployment. Only this local handover changed.
+
 ### 30 November 2026
 
+- [Original workflow review](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46251575447) · [4.0.4 changelog](https://github.com/rahilp/second-brain-cloudflare/blob/installer-v4.0.4/CHANGELOG.md) · [4.0.4 release run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46345972053) · [4.0.6 merge](https://github.com/InfoAddict/second-brain-cloudflare/commit/e50f78edd4047d6f2cfb8948a4c2cf71b4abbcc5) · [4.0.6 release run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46346183770)
 - Reviewed the manual desktop-tagging workflow and integrated upstream `installer-v4.0.4` into fork v4.0.3. The automatic updater will recognise the integrated tag from its Git ancestry and release record.
 - Resolved the dashboard architecture conflict using the fork overlay, removed the superseded one-year OAuth settings, and covered the workflow-review email with a regression test.
 - Local typecheck, scope check, predeploy guard, Wrangler dry-run and release suite passed. The suite recorded 9,147 passing tests across its two phases, 94 skipped and one todo.

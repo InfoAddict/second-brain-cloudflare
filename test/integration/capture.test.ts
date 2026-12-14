@@ -166,26 +166,6 @@ describe("POST /capture", () => {
     expect(tags).toContain("fitness");
   });
 
-  it("stores domain and stream tags with safe per-tag Vectorize metadata keys", async () => {
-    const vectorize = makeVectorizeMock();
-    env = makeTestEnv(db, { VECTORIZE: vectorize });
-    const { ctx, drain } = makeCtx();
-
-    const res = await worker.fetch(req("POST", "/capture", {
-      body: { content: "Reference note", tags: ["richardhames.com", "upgrade-the-system", "kind:semantic"] }
-    }), env, ctx);
-    await drain();
-
-    expect(res.status).toBe(200);
-    const upsertMock = vectorize.upsert as ReturnType<typeof vi.fn>;
-    const vectors = upsertMock.mock.calls[0][0] as any[];
-    expect(vectors[0].metadata.tags).toEqual(["richardhames.com", "upgrade-the-system", "kind:semantic"]);
-    expect(Object.keys(vectors[0].metadata).some(key => key.includes("."))).toBe(false);
-    expect(vectors[0].metadata["tag_richardhames_com"]).toBe(true);
-    expect(vectors[0].metadata["tag_upgrade-the-system"]).toBe(true);
-    expect(vectors[0].metadata["tag_kind:semantic"]).toBe(true);
-  });
-
   it("behaves identically when no hashtags are present (regression)", async () => {
     const { ctx, drain } = makeCtx();
     const res = await worker.fetch(req("POST", "/capture", { body: { content: "plain note", tags: ["work"] } }), env, ctx);

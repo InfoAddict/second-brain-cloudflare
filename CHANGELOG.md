@@ -2,6 +2,73 @@
 
 All notable changes to Second Brain are documented here. Version numbers match `SB_VERSION` in `src/env.ts` and the desktop app release.
 
+## [4.2.1] - 2026-12-13
+
+**Fixes**
+
+- An AI client that opens the MCP connection's live event stream (`GET /mcp`) no longer hangs. The Worker read every response to completion before passing it on, and that stream stays open, so the request never returned. Only `POST` responses are read now. Thanks to @nerimoe.
+- Replacing a memory with `update` keeps its line breaks, the indentation of lines after the first, and Markdown hard breaks, where it used to flatten lists, paragraphs and code blocks onto one line. Runs of blank lines are reduced to one. `remember` still joins text onto one line. Thanks to @gonghailink.
+- Hashtags follow clearer rules in both `remember` and `update`. Thanks to @lethaldosestudios.
+  - A hyphenated hashtag is one tag: `#motion-idea` is tagged `motion-idea`, not `motion` with `-idea` left in the text. Recall still gives memories tagged `motion` before this release the same boost for a `#motion-idea` query.
+  - A `#` glued to a word or inside a link or URL (`foo#bar`, `guide#getting-started`, `[intro](#setup)`, `a;#b`) is left in the text, and so is a hashtag that runs straight into other letters (`#café`, `#status:canonical`).
+  - In `update`, nothing inside a fenced code block becomes a tag, including fences inside lists and quotes, so `#include` or a CSS `#main-nav` stay in the code. `remember` skips fenced code too, but still joins it onto one line.
+  - A hashtag that names one of Second Brain's own markers (such as `#owed-to-me` or `#conflict-held`) stays in the text instead of becoming a tag.
+  - Hashtags beyond the 64-tag or 128-character limits stay in the text instead of becoming tags, including when another edit adds tags at the same moment.
+  - This release does not re-tag existing memories.
+- Every tool has a Title Case display name ("List Recent", "Set Status", …) for apps that show one, such as ChatGPT. Tool names and behaviour are unchanged. Thanks to @yusoofsh.
+
+**Other**
+
+- The desktop app moves to current versions of its random-number, hashing and folder-lookup libraries (`rand` 0.10, `sha1`/`sha2` 0.11, `base64` 0.23, `dirs` 7). The password breach check, the Cloudflare sign-in challenge and Worker upload hashes produce the same values as before (tests pin each against known vectors), and generated passwords keep their format, now drawn with exactly uniform sampling. Building the app from source now needs Rust 1.94 or newer.
+- The macOS `.dmg` on the release page is now the notarized copy with its ticket stapled, so it opens cleanly even offline. Earlier releases uploaded it before stapling.
+
+## [4.2.0] - 2026-12-13
+
+**New**
+
+- Devin CLI and Devin Desktop support: session hooks recall project context when a local session starts and save the conversation when it ends, installed with a non-destructive merge into Devin's user config that preserves existing hooks. The desktop app can also connect Devin's MCP configuration alongside Claude Code and Cursor. Cloud sessions are not captured (Devin does not fire `SessionEnd` there); they can still use the MCP `recall` tool. See [`integrations/devin-hooks/`](integrations/devin-hooks/). Thanks to @FaberVi (#439).
+- The desktop app sets up automatic session saving on a computer without Node.js. The first Connect with "Save my sessions automatically" on downloads the official Node.js 26.13.1 (LTS) build into the app's own folder, checks it against a SHA-256 built into the app, and points the hooks at it. No admin rights or system changes, and a Node.js 18 or newer already on the computer is used instead. The hook installers accept `SECOND_BRAIN_NODE=/absolute/path/to/node` to do the same by hand.
+- The desktop app's "Set up CLI" row installs the `brain` command itself and no longer tells anyone to install Node.js or type a command. It uses the Node.js already on the computer when there is one, and otherwise the same app-owned copy automatic session saving uses (checked against its SHA-256, refused up front where it cannot run). The command goes into the app's own folder with no admin rights, install scripts off, and its own npm settings and cache, so nothing of the person's is read or changed. It also gets a `brain` launcher in `~/.local/bin` (or `~/bin`) when that folder already exists and is already on the shell's PATH, and no shell file is edited. Each outcome has its own plain-language message in English and Italian: installed, offline (try again), needs a newer macOS or Linux, can't run here, and failed (try again). The auth token is never passed to the installer.
+- Memory Explorer: a read-only panel for browsing and searching your memories inside the chat, in apps that support MCP Apps (Claude on the web and desktop, ChatGPT). It opens through a new tool, Explore Memory (`explore_memory`), which the AI calls only when you ask to see, browse or explore your memories ("show me my memories", "open my second brain"), never on its own to look something up, so the panel doesn't pop up mid-conversation. `list_recent` stays plain text, and apps without MCP Apps get your recent memories as text from Explore Memory.
+- The panel is a compact list: search, an All / Mine / Team switch, a project filter, and Recent / Projects views. Each memory is two lines (its text, then the date, the app that saved it, the author when shared, the project and up to three tags). Choosing one opens it in place, where "Ask about this" posts it to the chat as your message and "Add to my next message" attaches it quietly; each button appears only when the app supports it. The panel sizes its frame to its content, offers Expand where the app has a full-screen view, works on phones and with screen readers, and is checked for contrast in light and dark.
+- The panel changes nothing and can call only `list_recent`, `recall`, `get` and `list_projects`. A memory held out of recall shows only a one-line notice, never its text, and can't be opened, asked about or added to the chat.
+- Ported from the Memory Explorer in [yusoofsh/secbrain](https://github.com/yusoofsh/secbrain) by @yusoofsh. Thank you. Both projects are MIT licensed.
+
+**Fixes**
+
+- Windows: the OpenCode installer (`install.ps1`) no longer fails to load in PowerShell, and the hook installers, including Devin's, accept a config file saved with a byte-order mark (Notepad and PowerShell 5.1 write one).
+- Windows: session hooks that use the desktop app's own Node.js run in every shell an AI tool may start them in (Git Bash, `cmd`, Windows PowerShell and PowerShell 7). The app keeps `sb-node.exe`, a hard link to its Node.js, in `%LOCALAPPDATA%\SecondBrain\bin`, and the Claude Code, Cursor, Codex CLI and Devin installers register it without quotes, which PowerShell would otherwise reject. Hook input and exit codes pass through unchanged. A Node.js you installed yourself under `C:\Program Files` is registered as plain `node`, and re-running Connect replaces older hook entries.
+
+## [4.1.1] - 2026-12-12
+
+**Security**
+
+- Dependency updates clear every advisory `npm audit` reports, from 23 findings to 0, including a critical one in `cross-spawn` and high-severity ones in `undici`, `ws`, `sharp` and `zod`. The zod advisory let oversized input exhaust the Worker's memory. The Worker's AI tool connection libraries move to `agents` 0.36 and MCP SDK 2.4.
+
+**Fixes**
+
+- The tool list AI clients read is unchanged by the zod update. The new zod writes the `update` tool's `valid_from` and `valid_until` fields in a form some strict clients reject, and a client that rejects one tool can drop the whole list. The Worker now writes them in the form clients already accept.
+
+**Other**
+
+- Every pull request now runs the real Worker bundle in Cloudflare's runtime and uses it like an AI client: the tool list, a full session of tool calls, OAuth sign-in, the REST endpoints and every cron. It needs no Cloudflare account. Run it locally with `npm run smoke`.
+
+## [4.1.0] - 2026-12-11
+
+**New**
+
+- OpenCode support: a native V2 plugin recalls project context before a session's first model call, re-injects it after compaction, and saves the conversation after a quiet period or when the session ends. It installs into OpenCode's automatic plugin directory and leaves `opencode.json(c)` untouched. See [`integrations/opencode-plugin/`](integrations/opencode-plugin/).
+
+**Fixes**
+
+- The desktop app's CLI setup installed the wrong npm package. It ran `npm install -g second-brain-cli`, which is an unrelated package from another author, instead of ours, `second-brain-cf-cli`. The `brain` command never appeared, and the app still reported the CLI as installed. It now installs `second-brain-cf-cli`, and reports success only once `brain` is available. If you used CLI setup in an earlier version, remove the other package with `npm uninstall -g second-brain-cli`, then install ours with `npm i -g second-brain-cf-cli`.
+- OpenCode: if OpenCode doesn't answer a session lookup, the plugin no longer saves that conversation under the wrong project or saves a subagent's conversation. It tries the lookup once more, and skips the save if there's still no answer. The conversation is saved on the next attempt.
+
+**Other**
+
+- Windows builds are now signed with the SignPath Foundation release certificate.
+- The desktop app's About section now credits Alan Shan (@AlanVane), @vchaindz, @wtfashwin and @therealfreddied, and links Vincenzo Fabiano's GitHub profile (@FaberVi).
+
 ## [4.0.7] - 2026-11-30
 
 **Fixes**

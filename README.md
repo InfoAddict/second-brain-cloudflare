@@ -91,6 +91,7 @@ Search now finds the hard things: exact names, ticket numbers, versions, and phr
 | `digest` | Read the latest existing automatic summary for a project or tag |
 | `history` | Read a memory's recorded changes, with the text before each one |
 | `list_recent` | Browse recently saved memories |
+| `explore_memory` | Open the Memory Explorer, a read-only panel to browse and search memories, in apps that support MCP Apps (Claude on the web and desktop, ChatGPT). Called only when you ask to see or browse your memories |
 | `list_teams` | List shared teams you belong to (names and ids). In v3.0.0 this is one team; used by MCP clients for future multi-team support |
 | `list_projects` | List projects in scope, with display names, descriptions, and memory counts |
 | `get_prompt_capsule` | Read a deterministic core or project context projection for a gateway-controlled prompt prefix |
@@ -285,6 +286,7 @@ Follow the [Setup Guide](https://github.com/rahilp/second-brain-cloudflare/wiki/
 ```bash
 npm run dev      # start the Worker locally
 npm test         # run the test suite (fast: the golden-set eval replays are opt-in)
+npm run smoke    # run the deploy bundle in workerd and use it like an AI client (no Cloudflare account needed)
 npm run test:eval:full   # the full eval (golden-set replays, workerd lock); run by hand before merging a ranking change
 ```
 
@@ -312,11 +314,13 @@ A successful response looks like `{"ok":true,"id":"..."}`.
 - **Claude Code:** session hooks that recall project context on start and save the conversation on exit — [`integrations/claude-code-hooks/`](integrations/claude-code-hooks/)
 - **Codex CLI:** session-start recall plus session-end capture ([`integrations/codex-cli-hooks/`](integrations/codex-cli-hooks/))
 - **Cursor:** session-start recall plus session-end capture; pair it with the MCP `recall` tool for reliable recall ([`integrations/cursor-hooks/`](integrations/cursor-hooks/))
+- **Devin CLI / Devin Desktop:** session-start recall plus session-end capture for local sessions (cloud sessions can use the MCP `recall` tool) ([`integrations/devin-hooks/`](integrations/devin-hooks/))
+- **OpenCode:** a native V2 plugin that recalls project context before the first model call and saves the conversation when a session goes quiet or ends ([`integrations/opencode-plugin/`](integrations/opencode-plugin/))
 - **VS Code Copilot (Local harness):** session-start recall ([`integrations/vscode-copilot-hooks/`](integrations/vscode-copilot-hooks/))
 - **Gemini CLI:** session-start recall ([`integrations/gemini-cli-hooks/`](integrations/gemini-cli-hooks/))
 - **Dashboard:** Capture, recall, browse, graph, share, back up, and restore from the built-in web interface
 
-Not yet supported, revisit later: **Windsurf** (no documented session-start context injection event, only a post-response hook); **OpenCode** and **Oh My Pi** (plugin/event-callback APIs, not stdin/stdout scripts, so they need their own integration model rather than an adapter like the ones above).
+Not yet supported, revisit later: **Windsurf** (the Cascade editor — no documented session-start context injection event, only a post-response hook; this assessment predates and does not apply to the current Devin CLI/Desktop, which is supported above); **Oh My Pi** (a plugin/event-callback API, not stdin/stdout scripts, so it needs its own integration model rather than an adapter like the ones above).
 
 See [Capture from Anywhere](https://github.com/rahilp/second-brain-cloudflare/wiki/Capture-from-Anywhere) for setup and usage instructions.
 
@@ -393,7 +397,7 @@ Free code signing is provided by [SignPath.io](https://signpath.io), with a cert
 
 Release binaries are built from this repository by [GitHub Actions](.github/workflows/installer-release.yml). Every signing request is reviewed and manually approved before a signed release is published.
 
-**Privacy statement:** This program will not transfer information to other networked systems unless the user or the person installing or operating it specifically requests that action. During setup, the desktop app communicates with Cloudflare to create resources in the user's account. Afterwards, it communicates with that deployment and with integrations the user explicitly connects. Memories and credentials are never sent to the project maintainers.
+**Privacy statement:** This program will not transfer information to other networked systems unless the user or the person installing or operating it specifically requests that action. During setup, the desktop app communicates with Cloudflare to create resources in the user's account. Afterwards, it communicates with that deployment and with integrations the user explicitly connects. The app also checks this repository's GitHub Releases for updates; no personal data is sent with that request. Memories and credentials are never sent to the project maintainers.
 
 ## Star History
 

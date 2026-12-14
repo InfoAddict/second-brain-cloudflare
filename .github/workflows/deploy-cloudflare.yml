@@ -2,226 +2,176 @@ name: Deploy Cloudflare Worker
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
     inputs:
       verify_only:
-        description: "Verify the currently deployed Worker without deploying"
-        required: false
+        description: Check the live version without deploying
         type: boolean
         default: false
   workflow_call:
     inputs:
-      ref:
-        description: "Git ref to deploy"
-        required: false
-        type: string
-        default: ""
+      update:
+        type: boolean
+        default: false
+      test_notification:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only && 'verify-live-worker' || 'deploy-cloudflare-worker' }}
+  group: second-brain-production
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    # A clean upstream update calls this workflow directly. Its main-branch
-    # push carries this trailer so the push event does not deploy the same
-    # Worker a second time.
-    if: >-
-      (github.event_name != 'workflow_dispatch' || inputs.verify_only != true) &&
-      (github.event_name != 'push' ||
-      !contains(github.event.head_commit.message, 'Upstream-Deployment: reusable'))
+  check:
+    if: github.ref == 'refs/heads/main' && !inputs.verify_only && !inputs.test_notification
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    outputs:
+      tag: ${{ steps.upstream.outputs.tag || steps.local.outputs.tag }}
+      commit: ${{ steps.upstream.outputs.commit }}
+      tree: ${{ steps.upstream.outputs.tree }}
+      notify: ${{ steps.local.outputs.notify }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Select a published upstream release
+        if: inputs.update
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/release/prepare-fork-release.sh
+      - name: Identify a manually integrated release
+        if: ${{ !inputs.update }}
+        id: local
+        run: |
+          echo "tag=$(jq -er .sourceTag .github/upstream-release.json)" >> "$GITHUB_OUTPUT"
+          if ! git diff --quiet HEAD^ HEAD -- .github/upstream-release.json; then
+            echo "notify=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the release in an unprivileged job
+        if: ${{ !inputs.update || steps.upstream.outputs.tree }}
+        run: |
+          npm ci --legacy-peer-deps
+          bash .github/release/check-fork-release.sh
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+  publish:
+    needs: check
+    if: inputs.update && needs.check.outputs.tree != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Recreate exactly the tested tree and fast-forward main
+        id: push
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          COMMIT: ${{ needs.check.outputs.commit }}
+          TREE: ${{ needs.check.outputs.tree }}
+        run: |
+          bash .github/release/prepare-fork-release.sh "$TAG" "$COMMIT"
+          test "$(git write-tree)" = "$TREE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Worker from $TAG"
+          # Use only the checkout GITHUB_TOKEN. Its push does not trigger another deploy.
+          git push origin HEAD:refs/heads/main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [check, publish]
+    if: >-
+      always() && !cancelled() && needs.check.result == 'success' &&
+      (!inputs.update || (needs.publish.result == 'success' && needs.publish.outputs.sha != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.publish.outputs.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci --legacy-peer-deps
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Test
-        run: npm run test:release
-
-      - name: Predeploy guard
-        run: npm run predeploy
-
-      - name: Write deploy Wrangler config
+      - run: npm ci --legacy-peer-deps
+      - name: Refuse stale deployments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+      - name: Bind the existing resources
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           OAUTH_KV_NAMESPACE_ID: ${{ secrets.OAUTH_KV_NAMESPACE_ID }}
-        run: |
-          set -euo pipefail
-
-          missing=0
-          for name in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OAUTH_KV_NAMESPACE_ID; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing required GitHub secret: ${name}"
-              missing=1
-            fi
-          done
-          if [[ "$missing" -ne 0 ]]; then
-            exit 1
-          fi
-
-          node scripts/write-deploy-config.mjs wrangler.jsonc wrangler.deploy.json
-
-      - name: Deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
-            echo "::error::Missing required GitHub secret: CLOUDFLARE_API_TOKEN"
-            exit 1
-          fi
-
-          npx wrangler deploy --config wrangler.deploy.json
-
-      - name: Restore required Worker secrets
+        run: node .github/release/write-deploy-config.mjs wrangler.jsonc wrangler.deploy.json
+      - name: Deploy Worker and authentication together
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           SECOND_BRAIN_TOKEN: ${{ secrets.SECOND_BRAIN_TOKEN }}
-          RELEASE_NOTIFY_TOKEN: ${{ secrets.RELEASE_NOTIFY_TOKEN }}
         run: |
-          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$SECOND_BRAIN_TOKEN" || exit 1
+          umask 077
+          file="$RUNNER_TEMP/worker-secrets.json"
+          trap 'rm -f "$file"' EXIT
+          jq -n '{AUTH_TOKEN: env.SECOND_BRAIN_TOKEN}' > "$file"
+          unset SECOND_BRAIN_TOKEN
+          npx wrangler whoami >/dev/null
+          npx wrangler deploy --config wrangler.deploy.json --secrets-file "$file"
 
-          missing=0
-          for name in CLOUDFLARE_API_TOKEN SECOND_BRAIN_TOKEN RELEASE_NOTIFY_TOKEN; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing required GitHub secret: ${name}"
-              missing=1
-            fi
-          done
-          if [[ "$missing" -ne 0 ]]; then
-            exit 1
-          fi
-
-          printf '%s' "$SECOND_BRAIN_TOKEN" \
-            | npx wrangler secret put AUTH_TOKEN --config wrangler.deploy.json
-          printf '%s' "$RELEASE_NOTIFY_TOKEN" \
-            | npx wrangler secret put RELEASE_NOTIFY_TOKEN --config wrangler.deploy.json
-
-      - name: Verify live Worker version
-        env:
-          SECOND_BRAIN_URL: ${{ secrets.SECOND_BRAIN_URL }}
-          SECOND_BRAIN_TOKEN: ${{ secrets.SECOND_BRAIN_TOKEN }}
-        run: |
-          node scripts/verify-live-worker.mjs
-
-      - name: Email a manually resolved upstream release
-        if: github.event_name == 'push'
-        env:
-          SECOND_BRAIN_URL: ${{ secrets.SECOND_BRAIN_URL }}
-          RELEASE_NOTIFY_TOKEN: ${{ secrets.RELEASE_NOTIFY_TOKEN }}
-          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-
-          state_file=".github/upstream-release.json"
-          if [[ ! -f "$state_file" ]]; then
-            echo "No upstream release state is recorded; no release email needed."
-            exit 0
-          fi
-
-          current_state="$(jq -cS . "$state_file")"
-          previous_state="$(git show "${GITHUB_SHA}^1:${state_file}" 2>/dev/null | jq -cS . 2>/dev/null || true)"
-          if [[ "$current_state" == "$previous_state" ]]; then
-            echo "Upstream release state is unchanged; no release email needed."
-            exit 0
-          fi
-
-          missing=0
-          for name in SECOND_BRAIN_URL RELEASE_NOTIFY_TOKEN; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing required GitHub secret: ${name}"
-              missing=1
-            fi
-          done
-          if [[ "$missing" -ne 0 ]]; then
-            exit 1
-          fi
-
-          release_tag="$(jq -er '.releaseTag | select(type == "string" and length > 0)' "$state_file")"
-          release_name="$(jq -er '.releaseName | select(type == "string" and length > 0)' "$state_file")"
-          release_url="$(jq -er '.releaseUrl | select(type == "string" and startswith("https://github.com/") and contains("/releases/"))' "$state_file")"
-
-          payload="$(jq -n \
-            --arg release_tag "$release_tag" \
-            --arg release_name "$release_name" \
-            --arg release_url "$release_url" \
-            --arg action_url "$RUN_URL" \
-            '{
-              releaseTag: $release_tag,
-              releaseName: $release_name,
-              releaseUrl: $release_url,
-              status: "applied",
-              details: "",
-              actionUrl: $action_url
-            }')"
-
-          response_file="$(mktemp)"
-          http_status="$(curl --silent --show-error \
-            --output "$response_file" \
-            --write-out '%{http_code}' \
-            --request POST \
-            --header "Authorization: Bearer ${RELEASE_NOTIFY_TOKEN}" \
-            --header "Content-Type: application/json" \
-            --data "$payload" \
-            "${SECOND_BRAIN_URL%/}/internal/release-notification")"
-
-          if [[ "$http_status" -lt 200 || "$http_status" -ge 300 ]] || ! jq -e '.ok == true' "$response_file" >/dev/null; then
-            echo "::error::Release notification failed with HTTP ${http_status}"
-            cat "$response_file"
-            exit 1
-          fi
-
-          message_id="$(jq -r '.messageId // "unknown"' "$response_file")"
-          {
-            echo "### Emailed manually resolved release ${release_tag}"
-            echo
-            echo "Recipient: dan@infoaddict.net"
-            echo
-            echo "Release notes: ${release_url}"
-            echo
-            echo "Cloudflare message ID: ${message_id}"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  verify-live-worker:
-    if: github.event_name == 'workflow_dispatch' && inputs.verify_only == true
+  verify:
+    needs: [publish, deploy]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      (inputs.verify_only || needs.deploy.result == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          fetch-depth: 1
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Verify live Worker version
+          ref: ${{ needs.publish.outputs.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify live Worker version and empty list
         env:
           SECOND_BRAIN_URL: ${{ secrets.SECOND_BRAIN_URL }}
           SECOND_BRAIN_TOKEN: ${{ secrets.SECOND_BRAIN_TOKEN }}
-        run: node scripts/verify-live-worker.mjs
+        run: node .github/release/verify-live-worker.mjs
+
+  notify:
+    needs: [check, publish, deploy, verify]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' && !inputs.verify_only &&
+      (inputs.test_notification || needs.check.outputs.notify == 'true' ||
+      (inputs.update && (needs.check.result == 'failure' || needs.check.outputs.tree != '')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Send release result directly through Cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EMAIL_API_TOKEN: ${{ secrets.EMAIL_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          RELEASE_FROM: ${{ secrets.RELEASE_FROM }}
+          RELEASE_TO: ${{ secrets.RELEASE_TO }}
+          SOURCE_TAG: ${{ needs.check.outputs.tag }}
+          RELEASE_STATUS: >-
+            ${{ inputs.test_notification && 'test' || needs.verify.result == 'success' && 'applied' ||
+            needs.deploy.result == 'skipped' && 'blocked' || 'failed' }}
+        run: node .github/release/notify-release.mjs

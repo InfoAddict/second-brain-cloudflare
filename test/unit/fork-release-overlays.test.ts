@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyForkOverlayText } from "../../scripts/apply-fork-release-overlays.mjs";
+import { applyForkOverlayText } from "../../.github/release/apply-fork-release-overlays.mjs";
 
 describe("fork release overlays", () => {
   it("corrects the ChatGPT response tag and is idempotent", () => {

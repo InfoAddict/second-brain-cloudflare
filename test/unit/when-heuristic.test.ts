@@ -8,7 +8,7 @@
 import { describe, it, expect } from "vitest";
 import { extractUnambiguousDate } from "../../src/when/heuristic";
 
-const NOW = Date.UTC(2026, 5, 1); // June 1, 2026, UTC midnight (the parser default)
+const NOW = Date.UTC(2026, 5, 1); // June 1, 2026, midnight UTC — the timezone the heuristic compares in by default
 
 describe("extractUnambiguousDate", () => {
   it("finds an ISO date", () => {

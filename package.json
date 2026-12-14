@@ -11,6 +11,7 @@
     "ux:chat": "node scripts/ux-chat.mjs",
     "predeploy": "node scripts/predeploy-guard.mjs",
     "check:scope": "node scripts/check-scope.mjs",
+    "smoke": "node scripts/smoke/worker-smoke.mjs",
     "deploy": "wrangler deploy",
     "deploy:worker": "node scripts/release.mjs worker",
     "deploy:app": "node scripts/release.mjs app",
@@ -22,8 +23,6 @@
     "vectors:create": "wrangler vectorize create second-brain-vectors --dimensions=384 --metric=cosine && npm run vectors:metadata-index",
     "vectors:metadata-index": "wrangler vectorize create-metadata-index second-brain-vectors --propertyName=workspace_id --type=string",
     "test": "vitest run",
-    "test:cpu": "vitest run --maxWorkers=1 test/unit/quarantine-cold-cpu.test.ts test/unit/quarantine-score.test.ts test/unit/versions-chain.test.ts",
-    "test:release": "vitest run --exclude test/unit/quarantine-cold-cpu.test.ts --exclude test/unit/quarantine-score.test.ts --exclude test/unit/versions-chain.test.ts && npm run test:cpu",
     "test:watch": "vitest",
     "test:coverage": "COVERAGE=1 vitest run --coverage",
     "test:eval:local-models": "EVAL_LOCAL_MODELS=1 vitest run test/eval/local-ai.smoke.test.ts test/eval/legacy-rerank.test.ts",
@@ -37,26 +36,30 @@
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^0.8.2",
-    "@modelcontextprotocol/client": "^2.0.0",
-    "@modelcontextprotocol/sdk": "^1.30.0",
-    "@modelcontextprotocol/server": "^2.0.0",
-    "agents": "^0.20.1",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "agents": "^0.36.0",
     "ical.js": "^2.2.1",
     "postal-mime": "^2.7.5",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@huggingface/transformers": "^4.3.0",
     "@types/node": "^26.1.2",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "esbuild": "^0.28.1",
-    "puppeteer-core": "^25.12.0",
+    "miniflare": "4.20260722.0",
+    "puppeteer-core": "^25.19.0",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.10",
+    "vitest": "^4.1.12",
     "wrangler": "^4.114.0"
   },
   "overrides": {
-    "undici": "7.29.0"
+    "undici": "7.30.5",
+    "ws": "8.23.2",
+    "sharp": "0.35.6",
+    "cross-spawn": "7.1.2"
   },
   "cloudflare": {
     "bindings": {

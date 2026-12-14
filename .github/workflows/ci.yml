@@ -42,7 +42,7 @@ jobs:
       # never meant to absorb); this re-run, without --coverage, is what
       # actually enforces those budgets on CI.
       - name: CPU budget tests (no coverage)
-        run: npx vitest run test/unit/quarantine-cold-cpu.test.ts test/unit/quarantine-score.test.ts test/unit/versions-chain.test.ts
+        run: npx vitest run --no-file-parallelism test/unit/quarantine-cold-cpu.test.ts test/unit/quarantine-score.test.ts test/unit/versions-chain.test.ts
       # Bundles the Worker without deploying (no auth/network). Catches build
       # or config errors that typecheck and tests miss. A fresh checkout has no
       # .wrangler/ redirect, so this reads wrangler.jsonc directly.

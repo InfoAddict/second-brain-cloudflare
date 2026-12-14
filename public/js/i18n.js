@@ -17,7 +17,6 @@ const I18N_EN = {
     accountSuspended: 'Your account is suspended. Ask a team admin to restore it.',
     accountRemoved: 'Your account has been removed from this team.',
     couldNotConnect: 'Could not connect.',
-    connectionTimedOut: 'Second Brain is taking longer than usual. Please try again.',
     serverError: 'Server error: {status}',
     haveInvite: 'I received a team invite',
     inviteHide: 'Hide',
@@ -1318,6 +1317,8 @@ const I18N_EN = {
     sourceClaudeCode: 'claude code session',
     sourceCodexSession: 'codex session',
     sourceCursorSession: 'cursor session',
+    sourceDevinSession: 'devin session',
+    sourceOpenCodeSession: 'opencode session',
     invalidResponse: 'Invalid response',
   },
   danger: {
@@ -1439,7 +1440,6 @@ const I18N_IT = {
     accountSuspended: 'Il tuo account è sospeso. Chiedi a un amministratore del team di ripristinarlo.',
     accountRemoved: 'Il tuo account è stato rimosso da questo team.',
     couldNotConnect: 'Impossibile connettersi.',
-    connectionTimedOut: 'Second Brain sta impiegando più tempo del solito. Riprova.',
     serverError: 'Errore del server: {status}',
     haveInvite: 'Ho ricevuto un invito al team',
     inviteHide: 'Nascondi',
@@ -2634,6 +2634,8 @@ const I18N_IT = {
     sourceClaudeCode: 'sessione claude code',
     sourceCodexSession: 'sessione codex',
     sourceCursorSession: 'sessione cursor',
+    sourceDevinSession: 'sessione devin',
+    sourceOpenCodeSession: 'sessione opencode',
     invalidResponse: 'Risposta non valida',
   },
   danger: {

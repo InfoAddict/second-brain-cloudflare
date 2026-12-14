@@ -35,6 +35,8 @@ export function buildDeployConfig(sourceConfig, ids, sourceName = "wrangler.json
   const databaseId = requiredString(ids.databaseId, "D1_DATABASE_ID");
   const oauthKvNamespaceId = requiredString(ids.oauthKvNamespaceId, "OAUTH_KV_NAMESPACE_ID");
 
+  // Preserve the existing dashboard variables without forking wrangler.jsonc.
+  config.keep_vars = true;
   config.account_id = accountId;
   setBindingId(config, "d1_databases", "DB", "database_id", databaseId);
   setBindingId(config, "kv_namespaces", "OAUTH_KV", "id", oauthKvNamespaceId);

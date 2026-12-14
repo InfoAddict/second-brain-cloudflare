@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDeployConfig, readDeployConfig } from "../../scripts/write-deploy-config.mjs";
+import { buildDeployConfig, readDeployConfig } from "../../.github/release/write-deploy-config.mjs";
 
 const ids = {
   accountId: "account-id",
@@ -21,11 +21,11 @@ describe("deploy Wrangler config", () => {
       binding: "OAUTH_KV",
       id: "oauth-kv-id",
     }));
-    expect(config.send_email).toContainEqual({
-      name: "RELEASE_EMAIL",
-      destination_address: "dan@infoaddict.net",
-    });
-    expect(config.secrets.required).toEqual(["AUTH_TOKEN", "RELEASE_NOTIFY_TOKEN"]);
+    expect(config.send_email).toBeUndefined();
+    expect(config.keep_vars).toBe(true);
+    expect(config.secrets.required).toEqual(["AUTH_TOKEN"]);
+    expect(config.vectorize).toEqual(sourceConfig.vectorize);
+    expect(config.ai).toEqual(sourceConfig.ai);
     expect(config.triggers).toEqual(sourceConfig.triggers);
   });
 

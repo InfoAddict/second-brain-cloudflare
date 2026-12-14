@@ -2,7 +2,6 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "second-brain",
 	"main": "src/index.ts",
-	"keep_vars": true,
 	"compatibility_date": "2026-06-17",
 	"compatibility_flags": [
 		"nodejs_compat"
@@ -27,17 +26,11 @@
 			"binding": "OAUTH_KV"
 		}
 	],
-	"send_email": [
-		{
-			"name": "RELEASE_EMAIL",
-			"destination_address": "dan@infoaddict.net"
-		}
-	],
 	"vars": {
 		"VECTORIZE_GRACE_MS": "300000"
 	},
 	"secrets": {
-		"required": ["AUTH_TOKEN", "RELEASE_NOTIFY_TOKEN"]
+		"required": ["AUTH_TOKEN"]
 	},
 	"assets": {
 		"directory": "./public"

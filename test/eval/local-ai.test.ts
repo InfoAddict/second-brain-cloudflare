@@ -241,16 +241,10 @@ describe("hash verification", () => {
 });
 
 describe("no Cloudflare credentials in the eval tooling", () => {
-  it("nothing in the eval tooling reads an account id or API token, or calls the Cloudflare API", () => {
+  it("nothing under test/eval or scripts reads an account id or API token, or calls the Cloudflare API", () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const e of readdirSync(d)) { const p = join(d, e); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|mjs)$/.test(p)) files.push(p); } };
-    walk(join(REPO, "test/eval"));
-    // Eval entry points use the eval- prefix. Deployment scripts legitimately
-    // read Cloudflare account IDs and are outside this local-only tooling.
-    const scripts = join(REPO, "scripts");
-    for (const name of readdirSync(scripts)) {
-      if (/^eval-.*\.(ts|mjs)$/.test(name)) files.push(join(scripts, name));
-    }
+    walk(join(REPO, "test/eval")); walk(join(REPO, "scripts"));
     const banned = new RegExp(["CLOUDFLARE_API_" + "TOKEN", "CLOUDFLARE_ACCOUNT_" + "ID", "api\\.cloudflare" + "\\.com", "make" + "RestAi", "HF_" + "TOKEN"].join("|"));
     const hits = files.filter(f => !f.endsWith("local-ai.test.ts") && banned.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
