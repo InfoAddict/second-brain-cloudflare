@@ -4,12 +4,6 @@ on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
-    inputs:
-      test_notification:
-        description: Send a test notification without updating or deploying
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -20,5 +14,4 @@ jobs:
     uses: ./.github/workflows/deploy-cloudflare.yml
     with:
       update: true
-      test_notification: ${{ inputs.test_notification || false }}
     secrets: inherit

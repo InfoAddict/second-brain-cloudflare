@@ -47,16 +47,10 @@ describe("fork release contract", () => {
     expect(workflow).toContain("Refuse stale deployments");
   });
 
-  it("only announces success after live verification, without an email route in the app", () => {
-    expect(workflow).toContain("needs.verify.result == 'success' && 'applied'");
+  it("surfaces failures in GitHub Actions without a separate notification service", () => {
     expect(workflow).toContain("node .github/release/verify-live-worker.mjs");
-    expect(workflow).toContain("node .github/release/notify-release.mjs");
-    const notify = workflow.split("  notify:\n")[1];
-    expect(notify).toContain("secrets.EMAIL_API_TOKEN");
-    expect(notify).not.toContain("secrets.CLOUDFLARE_API_TOKEN");
-    expect(notify).toContain("::warning::No email sent");
-    expect(notify).toContain('if [[ "$RELEASE_STATUS" == test ]]; then exit 1; fi');
-    expect(workflow).not.toContain("RELEASE_NOTIFY_TOKEN");
+    expect(workflow).toContain("$GITHUB_STEP_SUMMARY");
+    expect(workflow + schedule).not.toMatch(/continue-on-error|notify:|test_notification|EMAIL_API_TOKEN|RELEASE_NOTIFY_TOKEN/);
     expect(read("src/routes/index.ts")).not.toContain("release-notification");
   });
 });

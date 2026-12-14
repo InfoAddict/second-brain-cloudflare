@@ -7,7 +7,7 @@ on:
     paths-ignore:
       - handover.md
       - '.github/workflows/**'
-      - '.github/release/notify-release.mjs'
+      - '.github/release/**'
       - 'test/**'
   workflow_dispatch:
     inputs:
@@ -20,9 +20,6 @@ on:
       update:
         type: boolean
         default: false
-      test_notification:
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -33,18 +30,16 @@ concurrency:
 
 jobs:
   check:
-    if: github.ref == 'refs/heads/main' && !inputs.verify_only && !inputs.test_notification
+    if: github.ref == 'refs/heads/main' && !inputs.verify_only
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
-      tag: ${{ steps.upstream.outputs.tag || steps.local.outputs.tag }}
+      tag: ${{ steps.upstream.outputs.tag }}
       commit: ${{ steps.upstream.outputs.commit }}
       tree: ${{ steps.upstream.outputs.tree }}
-      notify: ${{ steps.local.outputs.notify }}
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -56,14 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/release/prepare-fork-release.sh
-      - name: Identify a manually integrated release
-        if: ${{ !inputs.update }}
-        id: local
-        run: |
-          echo "tag=$(jq -er .sourceTag .github/upstream-release.json)" >> "$GITHUB_OUTPUT"
-          if ! git diff --quiet HEAD^ HEAD -- .github/upstream-release.json; then
-            echo "notify=true" >> "$GITHUB_OUTPUT"
-          fi
       - name: Check the release in an unprivileged job
         if: ${{ !inputs.update || steps.upstream.outputs.tree }}
         run: |
@@ -158,35 +145,7 @@ jobs:
         env:
           SECOND_BRAIN_URL: ${{ secrets.SECOND_BRAIN_URL }}
           SECOND_BRAIN_TOKEN: ${{ secrets.SECOND_BRAIN_TOKEN }}
-        run: node .github/release/verify-live-worker.mjs
-
-  notify:
-    needs: [check, publish, deploy, verify]
-    if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/main' && !inputs.verify_only &&
-      (inputs.test_notification || needs.check.outputs.notify == 'true' ||
-      (inputs.update && (needs.check.result == 'failure' || needs.check.outputs.tree != '')))
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Send release result directly through Cloudflare
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          EMAIL_API_TOKEN: ${{ secrets.EMAIL_API_TOKEN }}
-          RELEASE_FROM: ${{ secrets.RELEASE_FROM }}
-          RELEASE_TO: ${{ secrets.RELEASE_TO }}
-          SOURCE_TAG: ${{ needs.check.outputs.tag }}
-          RELEASE_STATUS: >-
-            ${{ inputs.test_notification && 'test' || needs.verify.result == 'success' && 'applied' ||
-            needs.deploy.result == 'skipped' && 'blocked' || 'failed' }}
         run: |
-          if [[ -z "$EMAIL_API_TOKEN" ]]; then
-            echo "::warning::No email sent. Configure EMAIL_API_TOKEN to enable release mail."
-            echo "Email disabled. The release result is recorded in this run." >> "$GITHUB_STEP_SUMMARY"
-            if [[ "$RELEASE_STATUS" == test ]]; then exit 1; fi
-            exit 0
-          fi
-          node .github/release/notify-release.mjs
+          node .github/release/verify-live-worker.mjs
+          tag=$(jq -er .sourceTag .github/upstream-release.json)
+          echo "Verified $tag against the live Worker. Version and empty-list checks passed." >> "$GITHUB_STEP_SUMMARY"

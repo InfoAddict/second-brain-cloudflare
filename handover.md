@@ -6,12 +6,14 @@ Last updated 14 December 2026, Australia/Brisbane.
 
 [Fork release 34571289](https://github.com/InfoAddict/second-brain-cloudflare/commit/345712892ae8b2dc8e094148bcd646d8bcd5e382) tracks [upstream 4.2.1](https://github.com/rahilp/second-brain-cloudflare/releases/tag/installer-v4.2.1). The [release record](.github/upstream-release.json) pins the original tag and commit. [CI passed](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49196298332). The [release run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49196298410) completed the Worker and verification jobs before its separate email job failed. The [updater recheck](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49196886860) correctly skipped publication and deployment.
 
-**Next action.** To enable email from Actions, provision a dedicated Cloudflare Email Sending token in the repository secret `EMAIL_API_TOKEN`, then run [Upstream Release Update](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/upstream-release-update.yml) with `test_notification` enabled. That test cannot publish or deploy. Check for a delivered or queued result. Without the token, use the Actions run for release status.
+**Notifications.** Use GitHub's built-in Actions notifications. Custom release emails are retired. The [scheduled updater](.github/workflows/upstream-release-update.yml) runs daily. The [Actions page](https://github.com/InfoAddict/second-brain-cloudflare/actions) reports check, publish, deployment and verification results. Delivery depends on the recipient's GitHub preferences.
+
+**Next action.** On the next release, inspect the scheduled run's summary and compare its selected tag and commit with the release record. If it stops for review, inspect the first failing step and the upstream diff from the pinned source. Keep workflow changes separate from app imports.
 
 ## Maintaining the fork
 
 - The daily check selects stable upstream installer releases. The [importer](.github/release/import-upstream-release.mjs) checks the pinned base, ancestry and matching Worker version, imports upstream changes outside `.github/`, then reapplies the [four file edits](.github/release/apply-fork-release-overlays.mjs). Keep other upstream files unchanged. A new major version, changed assumptions or a collision requires review.
-- Fork operations live in [.github/release/](.github/release/). The [deployment workflow](.github/workflows/deploy-cloudflare.yml) runs the same [checks](.github/release/check-fork-release.sh) for manual integrations and automatic releases. The publisher recreates the tested Git tree in a fresh checkout and pushes only a fast-forward. Deployment checks the current main commit, binds existing resources and verifies the Worker. A failed notification alone does not require another deployment. If deployment fails after publication, resolve the failure and rerun the failed jobs. The daily check does not redeploy a tag already recorded on main.
+- Fork operations live in [.github/release/](.github/release/). The [deployment workflow](.github/workflows/deploy-cloudflare.yml) runs the same [checks](.github/release/check-fork-release.sh) for manual integrations and automatic releases. The publisher recreates the tested Git tree in a fresh checkout and pushes only a fast-forward. Deployment checks the current main commit, binds existing resources and verifies the Worker. If deployment fails after publication, resolve the failure and rerun the failed jobs. The daily check does not redeploy a tag already recorded on main.
 - For local validation use Node 22, `npm ci --legacy-peer-deps` and `bash .github/release/check-fork-release.sh`. Never deploy the stock configuration directly to an existing instance. Preserve the previous Worker version for rollback and check database compatibility before reverting an upgrade.
 
 ## Purpose and source map
@@ -89,10 +91,15 @@ Read linked documents for the selected task and reconcile their dates against cu
 
 ## Session log
 
+### 14 December 2026 · native notifications
+
+- Retired the custom release sender, its test mode and its workflow job at the owner's request. Scheduled checks and manual deploys report their own status in GitHub Actions. Verification writes a run summary only after the live version and empty-list checks pass.
+- Confirmed the scheduled actor and unchanged cron. The [follow-up updater check](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49197258906) and [verify-only check](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49197310118) both passed without a second deployment. Typecheck and 46 focused tests passed locally after the notification code was removed.
+
 ### 14 December 2026 · release verification
 
 - The dashboard opened the correct sample memory across sign-in and again for a second link in an authenticated local browser. The local and hosted desktop and mobile sign-in checks passed. The release job passed its 50 smoke checks. The verification job reported 4.2.1 and a successful empty-list check. The scheduled update path was exercised by manual dispatch on the same release.
-- Cloudflare rejected the independent email request with HTTP 401. Removed the deployment token fallback. Missing email credentials now produce a visible warning and an explicit mail test fails until configured. No second Worker deployment is required for workflow-only maintenance. Updated setup-node in CI and release jobs. Typecheck, 41 focused tests and four missing-token cases passed locally.
+- Cloudflare rejected the independent email request with HTTP 401. Removed the deployment token fallback before the decision to retire custom mail. No second Worker deployment is required for workflow-only maintenance. Updated setup-node in CI and release jobs. Typecheck, 41 focused tests and four missing-token cases passed locally.
 
 ### 14 December 2026 · approved implementation
 
@@ -105,7 +112,7 @@ Read linked documents for the selected task and reconcile their dates against cu
 
 - Compared the fork with its exact upstream base, `installer-v4.0.7`, then reviewed `installer-v4.2.1` at `4c8c3bc4`. Eight files differ in `src/` and `public/` at the base. No database directory changes were found through 4.2.1. The stock dashboard lacks `?entry=` and the 30-second sign-in timeout. The release email route is specific to this fork. The [desktop updater](https://github.com/rahilp/second-brain-cloudflare/blob/installer-v4.2.1/installer/src-tauri/src/worker_url.rs) needs a workers.dev address to identify a Worker.
 - Checked the [4.0.7 release run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/46723058132) and the [latest blocked run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49130683141). Three runs targeting 4.1.0 or 4.1.1 stopped for review of upstream CI changes. None attempted 4.2.1. A separate Git merge simulation against 4.2.1 found conflicts in insight eligibility, hashtag parsing and three test files.
-- The unmodified 4.2.1 parser passed all 11 fork extraction tests. In a temporary source copy, the [existing overlay script](.github/release/apply-fork-release-overlays.mjs) and [dashboard module](public/js/dashboard-entry-deep-link.js) passed the 18 focused checks covering those same 11 cases, link parsing and wiring, and AI instructions and tag classification. These were isolated tests using locally installed Vitest. No full release suite, browser check, live probe, application edit, merge, push or deployment. Only this local handover changed.
+- The unmodified 4.2.1 parser passed all 11 fork extraction tests. In a temporary source copy, the [existing overlay script](.github/release/apply-fork-release-overlays.mjs) and [dashboard module](public/js/dashboard-entry-deep-link.js) passed the 18 focused checks covering those same 11 cases, link parsing and wiring, and AI instructions and tag classification. These were isolated tests using locally installed Vitest. No full release suite, browser check, live probe, application edit, merge, push or deployment. Only the local handover changed during that assessment.
 
 ### 30 November 2026
 
