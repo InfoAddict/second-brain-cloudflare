@@ -3,6 +3,12 @@ name: Deploy Cloudflare Worker
 on:
   push:
     branches: [main]
+    # Run ordinary CI for maintenance without republishing an unchanged Worker.
+    paths-ignore:
+      - handover.md
+      - '.github/workflows/**'
+      - '.github/release/notify-release.mjs'
+      - 'test/**'
   workflow_dispatch:
     inputs:
       verify_only:
@@ -40,9 +46,10 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
+          package-manager-cache: false
       - name: Select a published upstream release
         if: inputs.update
         id: upstream
@@ -74,9 +81,10 @@ jobs:
       sha: ${{ steps.push.outputs.sha }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
+          package-manager-cache: false
       - name: Recreate exactly the tested tree and fast-forward main
         id: push
         env:
@@ -105,10 +113,10 @@ jobs:
         with:
           ref: ${{ needs.publish.outputs.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
-          cache: npm
+          package-manager-cache: false
       - run: npm ci --legacy-peer-deps
       - name: Refuse stale deployments
         env:
@@ -167,11 +175,18 @@ jobs:
       - name: Send release result directly through Cloudflare
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          EMAIL_API_TOKEN: ${{ secrets.EMAIL_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          EMAIL_API_TOKEN: ${{ secrets.EMAIL_API_TOKEN }}
           RELEASE_FROM: ${{ secrets.RELEASE_FROM }}
           RELEASE_TO: ${{ secrets.RELEASE_TO }}
           SOURCE_TAG: ${{ needs.check.outputs.tag }}
           RELEASE_STATUS: >-
             ${{ inputs.test_notification && 'test' || needs.verify.result == 'success' && 'applied' ||
             needs.deploy.result == 'skipped' && 'blocked' || 'failed' }}
-        run: node .github/release/notify-release.mjs
+        run: |
+          if [[ -z "$EMAIL_API_TOKEN" ]]; then
+            echo "::warning::No email sent. Configure EMAIL_API_TOKEN to enable release mail."
+            echo "Email disabled. The release result is recorded in this run." >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$RELEASE_STATUS" == test ]]; then exit 1; fi
+            exit 0
+          fi
+          node .github/release/notify-release.mjs

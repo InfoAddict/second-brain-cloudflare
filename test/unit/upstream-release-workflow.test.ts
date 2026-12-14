@@ -51,6 +51,11 @@ describe("fork release contract", () => {
     expect(workflow).toContain("needs.verify.result == 'success' && 'applied'");
     expect(workflow).toContain("node .github/release/verify-live-worker.mjs");
     expect(workflow).toContain("node .github/release/notify-release.mjs");
+    const notify = workflow.split("  notify:\n")[1];
+    expect(notify).toContain("secrets.EMAIL_API_TOKEN");
+    expect(notify).not.toContain("secrets.CLOUDFLARE_API_TOKEN");
+    expect(notify).toContain("::warning::No email sent");
+    expect(notify).toContain('if [[ "$RELEASE_STATUS" == test ]]; then exit 1; fi');
     expect(workflow).not.toContain("RELEASE_NOTIFY_TOKEN");
     expect(read("src/routes/index.ts")).not.toContain("release-notification");
   });

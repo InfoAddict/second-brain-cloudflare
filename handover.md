@@ -4,14 +4,14 @@ Last updated 14 December 2026, Australia/Brisbane.
 
 ## Current work and immediate next action
 
-Worker 4.2.1 is prepared for release from [upstream 4c8c3bc4](https://github.com/rahilp/second-brain-cloudflare/releases/tag/installer-v4.2.1). The [release record](.github/upstream-release.json) pins the original tag and commit. It identifies source only. Check the [deployment run](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/deploy-cloudflare.yml) for publication, verification and notification outcomes.
+[Fork release 34571289](https://github.com/InfoAddict/second-brain-cloudflare/commit/345712892ae8b2dc8e094148bcd646d8bcd5e382) tracks [upstream 4.2.1](https://github.com/rahilp/second-brain-cloudflare/releases/tag/installer-v4.2.1). The [release record](.github/upstream-release.json) pins the original tag and commit. [CI passed](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49196298332). The [release run](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49196298410) completed the Worker and verification jobs before its separate email job failed. The [updater recheck](https://github.com/InfoAddict/second-brain-cloudflare/actions/runs/49196886860) correctly skipped publication and deployment.
 
-**Next action.** Check the release run for a successful version and empty-list check, confirm the dashboard on desktop and mobile, then run [Upstream Release Update](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/upstream-release-update.yml) once to verify the current tag skips publication and deployment. If deployment fails after publication, resolve the failure and rerun the failed jobs. The daily check will not redeploy a tag already recorded on main.
+**Next action.** To enable email from Actions, provision a dedicated Cloudflare Email Sending token in the repository secret `EMAIL_API_TOKEN`, then run [Upstream Release Update](https://github.com/InfoAddict/second-brain-cloudflare/actions/workflows/upstream-release-update.yml) with `test_notification` enabled. That test cannot publish or deploy. Check for a delivered or queued result. Without the token, use the Actions run for release status.
 
 ## Maintaining the fork
 
 - The daily check selects stable upstream installer releases. The [importer](.github/release/import-upstream-release.mjs) checks the pinned base, ancestry and matching Worker version, imports upstream changes outside `.github/`, then reapplies the [four file edits](.github/release/apply-fork-release-overlays.mjs). Keep other upstream files unchanged. A new major version, changed assumptions or a collision requires review.
-- Fork operations live in [.github/release/](.github/release/). The [deployment workflow](.github/workflows/deploy-cloudflare.yml) runs the same [checks](.github/release/check-fork-release.sh) for manual integrations and automatic releases. The publisher recreates the tested Git tree in a fresh checkout and pushes only a fast-forward. Deployment checks the current main commit, binds existing resources and verifies the Worker. A failed notification alone does not require another deployment.
+- Fork operations live in [.github/release/](.github/release/). The [deployment workflow](.github/workflows/deploy-cloudflare.yml) runs the same [checks](.github/release/check-fork-release.sh) for manual integrations and automatic releases. The publisher recreates the tested Git tree in a fresh checkout and pushes only a fast-forward. Deployment checks the current main commit, binds existing resources and verifies the Worker. A failed notification alone does not require another deployment. If deployment fails after publication, resolve the failure and rerun the failed jobs. The daily check does not redeploy a tag already recorded on main.
 - For local validation use Node 22, `npm ci --legacy-peer-deps` and `bash .github/release/check-fork-release.sh`. Never deploy the stock configuration directly to an existing instance. Preserve the previous Worker version for rollback and check database compatibility before reverting an upgrade.
 
 ## Purpose and source map
@@ -88,6 +88,11 @@ Read linked documents for the selected task and reconcile their dates against cu
 5. Update this handover before finishing, distinguishing local, committed, pushed, deployed and observed results.
 
 ## Session log
+
+### 14 December 2026 · release verification
+
+- The dashboard opened the correct sample memory across sign-in and again for a second link in an authenticated local browser. The local and hosted desktop and mobile sign-in checks passed. The release job passed its 50 smoke checks. The verification job reported 4.2.1 and a successful empty-list check. The scheduled update path was exercised by manual dispatch on the same release.
+- Cloudflare rejected the independent email request with HTTP 401. Removed the deployment token fallback. Missing email credentials now produce a visible warning and an explicit mail test fails until configured. No second Worker deployment is required for workflow-only maintenance. Updated setup-node in CI and release jobs. Typecheck, 41 focused tests and four missing-token cases passed locally.
 
 ### 14 December 2026 · approved implementation
 
