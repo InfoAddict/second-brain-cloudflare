@@ -1,8 +1,8 @@
 {
-  "sourceTag": "installer-v4.2.2",
-  "sourceCommit": "b321b165b1bab205be7f06fc1d3ad70d7cbc3672",
-  "workerVersion": "4.2.2",
-  "releaseTag": "v4.2.2",
-  "releaseName": "Second Brain Worker v4.2.2 (bundled with Desktop 4.2.2)",
-  "releaseUrl": "https://github.com/rahilp/second-brain-cloudflare/releases/tag/installer-v4.2.2"
+  "sourceTag": "installer-v4.2.3",
+  "sourceCommit": "096bc4ee14816be962c5d30c0cf1352d5e5d7080",
+  "workerVersion": "4.2.3",
+  "releaseTag": "v4.2.3",
+  "releaseName": "Second Brain Worker v4.2.3 (bundled with Desktop 4.2.3)",
+  "releaseUrl": "https://github.com/rahilp/second-brain-cloudflare/releases/tag/installer-v4.2.3"
 }
